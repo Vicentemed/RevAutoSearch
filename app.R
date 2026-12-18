@@ -782,7 +782,19 @@ server <- function(input, output, session) {
   # Exportación en Excel (.xlsx): a diferencia del CSV, Excel lo abre siempre en UTF-8,
   # así que los acentos y las eñes se muestran correctamente sin pasos intermedios
   output$download_xlsx <- downloadHandler(
-    filename = function() paste0("resultados_articulos_", Sys.Date(), ".xlsx"),
+    filename = function() {
+      # Nombre = criterio de búsqueda de la corrida + fecha. Se limpian los caracteres
+      # que Windows no admite en nombres de archivo (comillas, : / \ * ? < > |) y se acorta
+      df <- results_store()
+      criterio <- if (!is.null(df) && nrow(df) > 0 && "criterio_busqueda" %in% names(df)) {
+        df$criterio_busqueda[1]
+      } else NA_character_
+      nombre <- if (is.na(criterio)) "" else criterio
+      nombre <- gsub("[^[:alnum:]]+", "_", nombre)
+      nombre <- gsub("^_+|_+$", "", substr(nombre, 1, 80))
+      if (!nzchar(nombre)) nombre <- "resultados_articulos"
+      paste0(nombre, "_", Sys.Date(), ".xlsx")
+    },
     content = function(file) {
       df <- results_store()
       if (is.null(df) || nrow(df) == 0) {
